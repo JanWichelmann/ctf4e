@@ -24,4 +24,9 @@ public class LabConfigurationScriptExerciseEntry : LabConfigurationExerciseEntry
     /// Overrides the grading script path specified in the lab options.
     /// </summary>
     public string GradeScriptPath { get; set; }
+    
+    /// <summary>
+    /// Determines whether the students should be shown the most recent script stderr.
+    /// </summary>
+    public bool DisplayScriptOutput { get; set; }
 }

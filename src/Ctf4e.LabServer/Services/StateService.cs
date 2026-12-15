@@ -70,15 +70,6 @@ public interface IStateService
     /// <returns></returns>
     Task<UserScoreboard> GetUserScoreboardAsync(int userId, CancellationToken cancellationToken);
 
-    /// <summary>
-    /// Adds a new log message to the given user's state object.
-    /// </summary>
-    /// <param name="userId">User ID.</param>
-    /// <param name="message">Message.</param>
-    /// <param name="data">Data accompanying the message. May be used for user-provided inputs or error messages.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    Task AddUserLogMessageAsync(int userId, string message, string data, CancellationToken cancellationToken);
-
     void Dispose();
 }
 
@@ -406,7 +397,7 @@ public partial class StateService : IDisposable, IStateService
         // Log input
         if(input is string)
         {
-            userState.Log.AddMessage($"Checking input for exercise #{exerciseId}", input.ToString());
+            userState.Log.AddMessage(exerciseId, $"Checking input for exercise #{exerciseId}", input.ToString());
         }
         else if(input is IEnumerable inputEnumerable)
         {
@@ -420,7 +411,7 @@ public partial class StateService : IDisposable, IStateService
                 formattedInput.Append(entry);
             }
 
-            userState.Log.AddMessage($"Checking input for exercise #{exerciseId}", formattedInput.ToString());
+            userState.Log.AddMessage(exerciseId, $"Checking input for exercise #{exerciseId}", formattedInput.ToString());
         }
 
         // There can only be one grading operation per user at once
@@ -448,7 +439,7 @@ public partial class StateService : IDisposable, IStateService
                 string gradingScriptPath = scriptExercise.GradeScriptPath ?? _options.Value.DockerContainerGradeScriptPath;
                 (correct, string stderr) = await _dockerService.GradeAsync(containerName, gradingScriptPath, userState.DockerUserId, exerciseId, input as string, cancellationToken);
 
-                userState.Log.AddMessage("Script stderr output", stderr);
+                userState.Log.AddMessage(exerciseId, "Script stderr output", stderr);
             }
 
             // Update user, if state changed
@@ -458,7 +449,7 @@ public partial class StateService : IDisposable, IStateService
                 await WriteUserStateFileAsync(userId, CancellationToken.None); // Don't allow cancellation here, else we might end up in an inconsistent state
             }
 
-            userState.Log.AddMessage($"Grade result: {(correct ? "Correct" : "Not correct")}", null);
+            userState.Log.AddMessage(exerciseId, $"Grade result: {(correct ? "Correct" : "Not correct")}", null);
             return correct;
         }
         finally
@@ -499,7 +490,7 @@ public partial class StateService : IDisposable, IStateService
                 await WriteUserStateFileAsync(userId, CancellationToken.None); // Don't allow cancellation here, else we might end up in an inconsistent state
             }
 
-            userState.Log.AddMessage($"Exercise #{exerciseId} marked as \"solved\" by admin", null);
+            userState.Log.AddMessage(exerciseId, $"Exercise #{exerciseId} marked as \"solved\" by admin", null);
         }
         finally
         {
@@ -539,7 +530,7 @@ public partial class StateService : IDisposable, IStateService
                 await WriteUserStateFileAsync(userId, CancellationToken.None); // Don't allow cancellation here, else we might end up in an inconsistent state
             }
 
-            userState.Log.AddMessage($"Exercise #{exerciseId} state reset by admin", null);
+            userState.Log.AddMessage(exerciseId, $"Exercise #{exerciseId} state reset by admin", null);
         }
         finally
         {
@@ -595,34 +586,6 @@ public partial class StateService : IDisposable, IStateService
 
             // Done
             return scoreboard;
-        }
-        finally
-        {
-            userState.Lock.Release();
-        }
-    }
-
-    /// <summary>
-    /// Adds a new log message to the given user's state object.
-    /// </summary>
-    /// <param name="userId">User ID.</param>
-    /// <param name="message">Message.</param>
-    /// <param name="data">Data accompanying the message. May be used for user-provided inputs or error messages.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task AddUserLogMessageAsync(int userId, string message, string data, CancellationToken cancellationToken)
-    {
-        // Ensure synchronized access
-        using var configReadLock = await _configLock.ReaderLockAsync(cancellationToken);
-
-        // Check input values
-        if(!_userStates.TryGetValue(userId, out var userState))
-            throw new ArgumentException($"Invalid user ID #{userId}", nameof(userId));
-
-        // Get state object
-        await userState.Lock.WaitAsync(cancellationToken);
-        try
-        {
-            userState.Log.AddMessage(message, data);
         }
         finally
         {

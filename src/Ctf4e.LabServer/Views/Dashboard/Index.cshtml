@@ -207,6 +207,18 @@
                                 @Localizer["Exercises:Form:Submit"]
                             </button>
                         </form>
+                        
+                        @if(scriptExercise.DisplayScriptOutput)
+                        {
+                            var lastLogMessage = userScoreboard.Log
+                                .Where(l => l.ExerciseId == scriptExercise.Id)
+                                .MaxBy(l => l.Timestamp);
+                            if(lastLogMessage != null)
+                            {
+                                <p class="mt-3">Letzte Ausgabe (stderr):</p>
+                                <pre class="border bg-light px-2 py-1 mt-2">@lastLogMessage.Data</pre>
+                            }
+                        }
                     }
                 </div>
             </div>
@@ -264,13 +276,13 @@
             @foreach(var entry in userScoreboard.Log)
             {
                 <tr>
-                    <td>@entry.timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
                     <td>
-                        @entry.message
-                        @if(!string.IsNullOrWhiteSpace(entry.data))
+                        @entry.Message
+                        @if(!string.IsNullOrWhiteSpace(entry.Data))
                         {
                             <br>
-                            <pre class="border bg-light px-2 py-1 mt-2">@entry.data</pre>
+                            <pre class="border bg-light px-2 py-1 mt-2">@entry.Data</pre>
                         }
                     </td>
                 </tr>

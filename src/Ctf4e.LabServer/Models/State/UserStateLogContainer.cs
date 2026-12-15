@@ -9,10 +9,10 @@ namespace Ctf4e.LabServer.Models.State;
 /// Manages log messages.
 /// Timestamps are stored in UTC format.
 /// </summary>
-public class UserStateLogContainer : IEnumerable<(DateTime timestamp, string message, string data)>
+public class UserStateLogContainer : IEnumerable<LogMessage>
 {
-    private readonly ConcurrentQueue<(DateTime timestamp, string message, string data)> _logMessages;
-        
+    private readonly ConcurrentQueue<LogMessage> _logMessages;
+
     /// <summary>
     /// Returns the maximum size of the log buffer.
     /// </summary>
@@ -27,26 +27,27 @@ public class UserStateLogContainer : IEnumerable<(DateTime timestamp, string mes
         if(size <= 0)
             throw new ArgumentOutOfRangeException(nameof(size), "The size must be a positive, non-zero number.");
 
-        _logMessages = new ConcurrentQueue<(DateTime timestamp, string message, string data)>();
+        _logMessages = new ConcurrentQueue<LogMessage>();
         MaxSize = size;
     }
 
     /// <summary>
     /// Adds a new log message.
     /// </summary>
+    /// <param name="exerciseId">ID of the affected exercise.</param>
     /// <param name="message">Message.</param>
     /// <param name="data">Data accompanying the message. May be used for user-provided inputs or error messages.</param>
-    public void AddMessage(string message, string data)
+    public void AddMessage(int exerciseId, string message, string data)
     {
         // If the buffer is full, remove one entry to keep maximum size
         // We don't care about races here: Just make sure that there are never more than MaxSize items.
         if(_logMessages.Count == MaxSize)
             _logMessages.TryDequeue(out _);
-            
-        _logMessages.Enqueue((DateTime.UtcNow, message, data));
+
+        _logMessages.Enqueue(new LogMessage(exerciseId, DateTime.UtcNow, message, data));
     }
 
-    public IEnumerator<(DateTime timestamp, string message, string data)> GetEnumerator()
+    public IEnumerator<LogMessage> GetEnumerator()
     {
         return _logMessages.GetEnumerator();
     }
@@ -56,3 +57,5 @@ public class UserStateLogContainer : IEnumerable<(DateTime timestamp, string mes
         return GetEnumerator();
     }
 }
+
+public record LogMessage(int ExerciseId, DateTime Timestamp, string Message, string Data);
