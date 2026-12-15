@@ -428,6 +428,7 @@ public partial class StateService : IDisposable, IStateService
                 UserStateFileMultipleChoiceExerciseEntry multipleChoiceExerciseState => multipleChoiceExerciseState.ValidateInput(exercise, input),
                 _ => false
             };
+            string stderr = null;
             if(exerciseState is UserStateFileScriptExerciseEntry)
             {
                 if(!_dockerSupportEnabled)
@@ -437,9 +438,7 @@ public partial class StateService : IDisposable, IStateService
                 var scriptExercise = exercise as LabConfigurationScriptExerciseEntry;
                 string containerName = scriptExercise.ContainerName ?? _options.Value.DockerContainerName;
                 string gradingScriptPath = scriptExercise.GradeScriptPath ?? _options.Value.DockerContainerGradeScriptPath;
-                (correct, string stderr) = await _dockerService.GradeAsync(containerName, gradingScriptPath, userState.DockerUserId, exerciseId, input as string, cancellationToken);
-
-                userState.Log.AddMessage(exerciseId, "Script stderr output", stderr);
+                (correct, stderr) = await _dockerService.GradeAsync(containerName, gradingScriptPath, userState.DockerUserId, exerciseId, input as string, cancellationToken);
             }
 
             // Update user, if state changed
@@ -449,7 +448,7 @@ public partial class StateService : IDisposable, IStateService
                 await WriteUserStateFileAsync(userId, CancellationToken.None); // Don't allow cancellation here, else we might end up in an inconsistent state
             }
 
-            userState.Log.AddMessage(exerciseId, $"Grade result: {(correct ? "Correct" : "Not correct")}", null);
+            userState.Log.AddMessage(exerciseId, $"Grade result: {(correct ? "Correct" : "Not correct")}", stderr);
             return correct;
         }
         finally

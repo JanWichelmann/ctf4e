@@ -138,4 +138,8 @@
         <value>Zugangsdaten</value>
         <comment>Credentials</comment>
     </data>
+    <data name="Exercises:LastOutput" xml:space="preserve">
+        <value>Letzte Ausgabe (stderr):</value>
+        <comment>Exercises:LastOutput</comment>
+    </data>
 </root>

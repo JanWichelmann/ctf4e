@@ -215,7 +215,7 @@
                                 .MaxBy(l => l.Timestamp);
                             if(lastLogMessage != null)
                             {
-                                <p class="mt-3">Letzte Ausgabe (stderr):</p>
+                                <p class="mt-3">@Localizer["Exercises:LastOutput"]</p>
                                 <pre class="border bg-light px-2 py-1 mt-2">@lastLogMessage.Data</pre>
                             }
                         }
